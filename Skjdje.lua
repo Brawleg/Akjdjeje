@@ -1,11 +1,11 @@
--- // Character Shrink to Half Size + Draggable Menu + Close/Open Button
+-- // Character Shrink ×1/6 (в 6 раз меньше) + Draggable Menu + Close/Open
 
 local player = game.Players.LocalPlayer
 local character = player.Character or player.CharacterAdded:Wait()
 local humanoid = character:WaitForChild("Humanoid")
 local root = character:WaitForChild("HumanoidRootPart")
 
-local SHRINK_SCALE = 0.5
+local SHRINK_SCALE = 1/6   -- ← Изменено на уменьшение в 6 раз
 local ENABLED = false
 local connection = nil
 local originalSizes = {}
@@ -35,7 +35,14 @@ local function applyShrink()
             part.Size = ENABLED and (originalSizes[part] * SHRINK_SCALE) or originalSizes[part]
         end
     end
-    humanoid.HipHeight = ENABLED and (humanoid.HipHeight * SHRINK_SCALE) or 2.1
+    
+    -- Корректировка высоты и скорости
+    if ENABLED then
+        humanoid.HipHeight = humanoid.HipHeight * SHRINK_SCALE * 1.1
+        humanoid.WalkSpeed = humanoid.WalkSpeed * 0.85
+    else
+        humanoid.HipHeight = 2.1
+    end
 end
 
 local function update()
@@ -48,10 +55,9 @@ ScreenGui.Name = "ShrinkMenu"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.Parent = player:WaitForChild("PlayerGui")
 
--- Главное окно
 local MainFrame = Instance.new("Frame")
-MainFrame.Size = UDim2.new(0, 280, 0, 190)
-MainFrame.Position = UDim2.new(0.5, -140, 0.3, 0)
+MainFrame.Size = UDim2.new(0, 290, 0, 200)
+MainFrame.Position = UDim2.new(0.5, -145, 0.3, 0)
 MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 MainFrame.BorderSizePixel = 0
 MainFrame.Visible = true
@@ -61,17 +67,16 @@ local UICorner = Instance.new("UICorner")
 UICorner.CornerRadius = UDim.new(0, 12)
 UICorner.Parent = MainFrame
 
--- Заголовок (для перетаскивания)
 local Title = Instance.new("TextLabel")
 Title.Size = UDim2.new(1, -40, 0, 40)
 Title.BackgroundTransparency = 1
-Title.Text = "Уменьшить Персонажа"
+Title.Text = "Уменьшить в 6 раз"
 Title.TextColor3 = Color3.fromRGB(255, 255, 255)
 Title.TextScaled = true
 Title.Font = Enum.Font.GothamBold
 Title.Parent = MainFrame
 
--- Кнопка закрытия (X)
+-- Кнопка закрытия ✕
 local CloseButton = Instance.new("TextButton")
 CloseButton.Size = UDim2.new(0, 30, 0, 30)
 CloseButton.Position = UDim2.new(1, -35, 0, 5)
@@ -88,10 +93,10 @@ CloseCorner.Parent = CloseButton
 
 -- Кнопка включения/выключения
 local ToggleButton = Instance.new("TextButton")
-ToggleButton.Size = UDim2.new(0.9, 0, 0, 60)
-ToggleButton.Position = UDim2.new(0.05, 0, 0.3, 0)
+ToggleButton.Size = UDim2.new(0.9, 0, 0, 65)
+ToggleButton.Position = UDim2.new(0.05, 0, 0.32, 0)
 ToggleButton.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
-ToggleButton.Text = "ВКЛЮЧИТЬ УМЕНЬШЕНИЕ (×0.5)"
+ToggleButton.Text = "ВКЛЮЧИТЬ УМЕНЬШЕНИЕ (×1/6)"
 ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 ToggleButton.TextScaled = true
 ToggleButton.Font = Enum.Font.GothamBold
@@ -101,10 +106,10 @@ local ButtonCorner = Instance.new("UICorner")
 ButtonCorner.CornerRadius = UDim.new(0, 10)
 ButtonCorner.Parent = ToggleButton
 
--- Маленькая кнопка для открытия меню (появляется после закрытия)
+-- Кнопка открытия меню
 local OpenButton = Instance.new("TextButton")
-OpenButton.Size = UDim2.new(0, 50, 0, 50)
-OpenButton.Position = UDim2.new(0, 10, 0.5, -25)
+OpenButton.Size = UDim2.new(0, 55, 0, 55)
+OpenButton.Position = UDim2.new(0, 15, 0.5, -30)
 OpenButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
 OpenButton.Text = "📏"
 OpenButton.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -116,9 +121,7 @@ local OpenCorner = Instance.new("UICorner")
 OpenCorner.CornerRadius = UDim.new(0, 25)
 OpenCorner.Parent = OpenButton
 
--- === Логика ===
-
--- Перетаскивание за заголовок
+-- === Перетаскивание меню ===
 local dragging = false
 local dragStart, startPos
 
@@ -143,19 +146,18 @@ Title.InputEnded:Connect(function(input)
     end
 end)
 
--- Закрытие меню
+-- Закрытие / Открытие
 CloseButton.MouseButton1Click:Connect(function()
     MainFrame.Visible = false
     OpenButton.Visible = true
 end)
 
--- Открытие меню
 OpenButton.MouseButton1Click:Connect(function()
     MainFrame.Visible = true
     OpenButton.Visible = false
 end)
 
--- Переключение уменьшения
+-- Переключение
 ToggleButton.MouseButton1Click:Connect(function()
     ENABLED = not ENABLED
     if ENABLED then
@@ -167,7 +169,7 @@ ToggleButton.MouseButton1Click:Connect(function()
             connection = game:GetService("RunService").RenderStepped:Connect(update)
         end
     else
-        ToggleButton.Text = "ВКЛЮЧИТЬ УМЕНЬШЕНИЕ (×0.5)"
+        ToggleButton.Text = "ВКЛЮЧИТЬ УМЕНЬШЕНИЕ (×1/6)"
         ToggleButton.BackgroundColor3 = Color3.fromRGB(255, 60, 60)
         if connection then
             connection:Disconnect()
@@ -191,5 +193,5 @@ player.CharacterAdded:Connect(function(newChar)
 end)
 
 antiDeath()
-print("✅ Скрипт уменьшения с меню загружен!")
-print("   Перетаскивай за заголовок • Кнопка ✕ для закрытия • 📏 для открытия")
+print("✅ Уменьшение в 6 раз загружено!")
+print("   Перетаскивай меню за заголовок • ✕ закрыть • 📏 открыть")
